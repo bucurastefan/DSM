@@ -6,6 +6,7 @@ import argparse
 from tqdm import tqdm
 from dataset import get_data_loaders
 from model import get_model
+from model_efficientnet import get_efficientnet
 from utils import plot_history
 
 def train(args):
@@ -20,7 +21,16 @@ def train(args):
     print(f"Classes: {class_names}")
 
     # Model
-    model = get_model(len(class_names), pretrained=True)
+    # Model
+    if args.model == 'efficientnet':
+        print("Initializing EfficientNet-B0...")
+        model = get_efficientnet(len(class_names), pretrained=True)
+        model_save_name = 'best_model_efficientnet.pth'
+    else:
+        print("Initializing ResNet18...")
+        model = get_model(len(class_names), pretrained=True)
+        model_save_name = 'best_model.pth'
+        
     model = model.to(device)
 
     # Loss and Optimizer
@@ -90,7 +100,7 @@ def train(args):
         # Save Best Model
         if epoch_acc > best_acc:
             best_acc = epoch_acc
-            torch.save(model.state_dict(), os.path.join(args.output_dir, 'best_model.pth'))
+            torch.save(model.state_dict(), os.path.join(args.output_dir, model_save_name))
             print("Saved best model.")
 
     print(f"Best Validation Accuracy: {best_acc:.4f}")
@@ -106,6 +116,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=32, help="Batch size")
     parser.add_argument("--lr", type=float, default=0.001, help="Learning rate")
     parser.add_argument("--num_workers", type=int, default=4, help="Number of data loader workers")
+    parser.add_argument("--model", type=str, default='resnet', choices=['resnet', 'efficientnet'], help="Model architecture")
     
     args = parser.parse_args()
     train(args)

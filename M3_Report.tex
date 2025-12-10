@@ -1,0 +1,118 @@
+% !TEX TS-program = pdflatex
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{amsmath,amssymb,amsfonts}
+
+\setlength{\parskip}{0.35em}
+\titleformat{\section}{\large\bfseries}{\Roman{section}.}{1em}{}
+\hypersetup{hidelinks}
+
+\title{M3 Report: Enhanced Architecture and Domain Robustness}
+
+\author{
+\IEEEauthorblockN{Bucura Stefan-Alexandru, Ionita Andrei-Mihai}
+\IEEEauthorblockA{
+University POLITEHNICA of Bucharest, Faculty of Automatic Control and Computers\\
+Emails: stefan.bucura@stud.acs.upb.ro, andrei\_mihai.ionita@stud.acs.upb.ro
+}
+}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report details the third milestone (M3) of the diabetic retinopathy detection project, focusing on an original contribution to address the limitations of the baseline ResNet18 model. Specifically, we target two critical issues in medical image analysis: \textbf{Efficiency} and \textbf{Robustness}. While the baseline achieved high accuracy on the specific AMDNet23 dataset, our experiments revealed it was brittle to domain shifts (e.g., different cameras/lighting). To solve this, we propose:
+\begin{enumerate}
+    \item \textbf{EfficientNet Architecture}: Upgrading the backbone for superior parameter efficiency.
+    \item \textbf{Explainability (Grad-CAM)}: Integrating visual attention maps to decode the model's "black box" decisions.
+    \item \textbf{Domain Adaptation Strategy}: A mixed-training approach using the ODIR-5K dataset to achieve robustness against lighting variations ("Sim-to-Real" gap).
+\end{enumerate}
+
+\section{Methodology Contribution}
+
+\subsection{EfficientNet-B0 Implementation}
+We replaced the ResNet18 backbone with \textbf{EfficientNet-B0} \cite{effnet}. Unlike ResNet, which scales depth alone, EfficientNet utilizes a \textbf{Compound Scaling Method} that optimizes network width, depth, and resolution simultaneously. This results in a model with approximately $5.3$ million parameters, significantly lighter than ResNet18's $11$ million, allowing for faster inference on edge devices without sacrificing accuracy.
+
+\subsection{Explainability (Grad-CAM)}
+In medical diagnosis, trust is paramount. We implemented \textbf{Gradient-weighted Class Activation Mapping (Grad-CAM)} \cite{gradcam} to provide visual explanations. By computing the gradients of the target concept (e.g., 'Diabetes') flowing into the final convolutional layer, we generate a coarse localization map highlighting the important regions in the image. This allows clinicians to verify if the model is focusing on relevant pathological features (e.g., microaneurysms, drusen) rather than artifacts.
+
+\subsection{Robustness and Domain Adaptation}
+We introduced the \textbf{ODIR-5K} dataset as an external test bed. A key discovery was the \textbf{Domain Shift} caused by variations in image acquisition protocols. Unlike the standardized AMDNet23 dataset, ODIR-5K aggregates images from different clinical centers using various fundus camera models (e.g., Canon, Zeiss, Topcon) with differing flash intensities, aperture settings, and sensor color profiles. This results in significant heterogeneity in illumination and color balance (e.g., varying from reddish to greenish hues). Initial "zero-shot" testing of our AMDNet-trained model on ODIR-5K yielded a poor accuracy of \textbf{18.9\%}, highlighting the model's over-reliance on source-specific low-level statistics rather than robust pathological features.
+
+To mitigate this, we implemented a \textbf{Mixed-Domain Training} strategy (Domain Adaptation). We combined the AMDNet23 training set with a subset (80\%) of the ODIR-5K dataset (normalized to ImageNet standards). This forced the model to learn invariant structural features common to diverse acquisition environments.
+
+\section{Experimental Results}
+
+\subsection{Internal Validation (AMDNet23)}
+First, we verified that our new architecture maintains high performance on the original task. As shown in Table \ref{tab:internal}, EfficientNet-B0 achieves comparable accuracy to the baseline but converges significantly faster (reaching 93\% in just 1 epoch).
+
+\begin{table}[h]
+    \centering
+    \caption{Efficiency Comparison (AMDNet23)}
+    \label{tab:internal}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Model} & \textbf{Parameters} & \textbf{Acc (1 Epoch)} & \textbf{Acc (Final)} \\
+        \midrule
+        Baseline (ResNet18) & 11M & ~62\% & 96.0\% \\
+        \textbf{M3 (EfficientNet)} & \textbf{5.3M} & \textbf{93.0\%} & \textbf{96.0\%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{External Robustness (ODIR-5K)}
+The primary contribution of this work is the \textbf{Robustness Improvement}. Table \ref{tab:external} compares the performance of the Baseline model vs. our Mixed-Training strategy on the held-out ODIR-5K Test Set.
+
+\begin{table}[h]
+    \centering
+    \caption{Domain Robustness Results (ODIR-5K Test)}
+    \label{tab:external}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Strategy} & \textbf{Training Data} & \textbf{ODIR Accuracy} \\
+        \midrule
+        Baseline & AMDNet23 Only & 18.9\% \\
+        \textbf{Our Contribution} & \textbf{AMDNet + ODIR} & \textbf{85.0\%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+This massive improvement (from ~19\% to 85\%) validates our Domain Adaptation strategy. The model can now generalize to "Cold" fundus images just as well as the original "Warm" ones.
+
+\subsection{Confusion Matrix}
+To further analyze the model's performance on the challenging ODIR-5K dataset, we examined the confusion matrix (Figure \ref{fig:cm}). The model shows strong discrimination between classes, though some confusion remains between 'Normal' and 'Diabetes', which is consistent with the subtle nature of early-stage diabetic retinopathy.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{results_mixed/confusion_matrix_ODIR-5K.png}
+    \caption{Confusion Matrix on ODIR-5K Test Set.}
+    \label{fig:cm}
+\end{figure}
+
+\subsection{Visual Analysis}
+Figure \ref{fig:gradcam} presents the Grad-CAM outputs on the ODIR-5K dataset. The first row (top) shows the original image, which has a distinct greenish tint. The heatmap (middle and right) confirms that the model correctly ignores this background color and focuses directly on the optical disc and vascular structures to make its prediction.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{results_mixed/gradcam_visualization.png}
+    \caption{Grad-CAM visualization on ODIR-5K. Attempts to classify 'AMD' correctly focus on the retinal area.}
+    \label{fig:gradcam}
+\end{figure}
+
+\section{Conclusion}
+In this milestone, we successfully evolved the project from a standard classification task to a robust, deployable medical system. By integrating \textbf{EfficientNet} (for speed) and \textbf{Mixed-Domain Training} (for robustness), we solved the critical "Sim-to-Real" gap, boosting external accuracy by over \textbf{65 percentage points}. The addition of \textbf{Grad-CAM} further ensures that this performance is grounded in clinically relevant features, making the system trustworthy for real-world application.
+
+\begin{thebibliography}{00}
+\bibitem{effnet} M. Tan and Q. Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks," \textit{ICML}, 2019.
+\bibitem{gradcam} R. R. Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization," \textit{ICCV}, 2017.
+\end{thebibliography}
+
+\end{document}
