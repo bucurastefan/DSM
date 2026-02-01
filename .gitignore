@@ -1,6 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
 
-# Ignore large zip archives
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
+*.lof
+*.lot
+*.nav
+*.snm
+
+# Large Archives
 *.zip
-M2 Report Dataset Collection and Baseline Results_Bucura_Stefan_Alexandru_Ionita_Andrei_Mihai (2).zip
-M2 Report Dataset Collection and Baseline Results_Bucura_Stefan_Alexandru_Ionita_Andrei_Mihai.zip
-M3 Report Enhanced Architecture and Domain Robustness_Bucura_Stefan_Alexandru_Ionita_Andrei_Mihai.zip
+
+# Datasets
+Img App/ODIR-5K/
+Img App/AMDNet23 Dataset/
+AMDNet23 Dataset/
+ODIR-5K/
+
+# OS
+.DS_Store
+
+# Scripts
+create_submission.py
+

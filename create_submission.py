@@ -4,12 +4,12 @@ import os
 def create_zip():
     # Naming convention based on M2: "Report Title_Name1_Name2.zip"
     # Title from M3_Report.tex: "M3 Report: Enhanced Architecture and Domain Robustness"
-    # Names: Bucura Stefan-Alexandru, Ionita Andrei-Mihai
+    # Names: Bucura Stefan-Alexandru
     
-    zip_name = "M3 Report Enhanced Architecture and Domain Robustness_Bucura_Stefan_Alexandru_Ionita_Andrei_Mihai.zip"
+    zip_name = "M3 Report Enhanced Architecture and Domain Robustness_Bucura_Stefan_Alexandru.zip"
     
     files_to_include = [
-        "DSM3.pdf",
+        "M3 Report Enhanced Architecture and Domain Robustness.pdf",
         "src",
         "results_mixed"
     ]
